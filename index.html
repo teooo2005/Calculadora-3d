@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <title>3D Cost Calc</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --surface-2: #1f1f1f;
+      --border: #2a2a2a;
+      --text: #f5f5f5;
+      --muted: #8a8a8a;
+      --accent: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px 16px 96px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.4;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+
+    header span {
+      font-size: 0.75rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .result-card {
+      background: var(--accent);
+      color: #0a0a0a;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .result-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+      opacity: 0.7;
+    }
+
+    .price-main {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 0;
+    }
+
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(0, 0, 0, 0.12);
+    }
+
+    .breakdown-item small {
+      display: block;
+      font-size: 0.68rem;
+      opacity: 0.65;
+    }
+
+    .breakdown-item strong {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 12px;
+      font-weight: 600;
+    }
+
+    .profiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .profile-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .profile-btn small {
+      display: block;
+      font-weight: 400;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .profile-btn.active {
+      background: var(--accent);
+      color: #0a0a0a;
+      border-color: var(--accent);
+    }
+
+    .profile-btn.active small {
+      color: #3a3a3a;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #0a0a0a;
+      border-color: var(--accent);
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-info strong {
+      display: block;
+      font-size: 0.9rem;
+    }
+
+    .history-info small {
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .history-price {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .history-price span {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .delete-btn {
+      flex: none;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      border-radius: 8px;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: center;
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>3D Cost Calc</h1>
+      <span id="activeBadge">PLA</span>
+    </header>
+
+    <section class="result-card">
+      <div class="result-top">
+        <span class="result-label" id="priceLabel">Precio de venta recomendado</span>
+        <span class="result-label" id="profitLabel">Beneficio: 0,00 €</span>
+      </div>
+      <p class="price-main" id="finalPrice">0,00 €</p>
+      <div class="breakdown-grid">
+        <div class="breakdown-item">
+          <small>Coste base</small>
+          <strong id="baseCost">0,00 €</strong>
+        </div>
+        <div class="breakdown-item">
+          <small>Material</small>
+          <strong id="materialCost">0,00 €</strong>
+        </div>
+        <div class="breakdown-item">
+          <small>Luz + desgaste</small>
+          <strong id="machineCost">0,00 €</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <p class="card-title">Perfil de filamento</p>
+      <div class="profiles">
+        <button type="button" class="profile-btn" data-profile="PLA">
+          PLA
+          <small>~18 €/kg · 10%</small>
+        </button>
+        <button type="button" class="profile-btn" data-profile="PETG">
+          PETG
+          <small>~22 €/kg · 12%</small>
+        </button>
+        <button type="button" class="profile-btn" data-profile="TPU">
+          TPU
+          <small>~28 €/kg · 15%</small>
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <p class="card-title">Datos de la pieza</p>
+      <div class="field">
+        <label for="partName">Nombre de la pieza (opcional)</label>
+        <input type="text" id="partName" placeholder="Ej: Soporte casco / Llavero" />
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="grams">Filamento (g)</label>
+          <input type="number" id="grams" min="0" step="1" value="50" />
+        </div>
+        <div class="field">
+          <label for="hours">Tiempo (horas)</label>
+          <input type="number" id="hours" min="0" step="0.1" value="2.5" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="laborMins">Postprocesado (min)</label>
+          <input type="number" id="laborMins" min="0" step="1" value="10" />
+        </div>
+        <div class="field">
+          <label for="margin">Margen / Multiplicador (%)</label>
+          <input type="number" id="margin" min="0" step="5" value="150" />
+        </div>
+      </div>
+      <div class="toggle-row">
+        <span>Incluir IVA (21%)</span>
+        <input type="checkbox" id="includeVat" />
+      </div>
+      <div class="btn-row">
+        <button class="primary" id="saveBtn">Guardar en historial</button>
+        <button id="copyBtn">Copiar resumen</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <p class="card-title">Ajustes base (se guardan solos)</p>
+      <div class="grid-2">
+        <div class="field">
+          <label for="spoolPrice">Bobina 1kg (€)</label>
+          <input type="number" id="spoolPrice" min="0" step="0.5" value="18" />
+        </div>
+        <div class="field">
+          <label for="wastePct">Merma / soportes (%)</label>
+          <input type="number" id="wastePct" min="0" step="1" value="10" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="watts">Consumo medio (W)</label>
+          <input type="number" id="watts" min="0" step="10" value="140" />
+        </div>
+        <div class="field">
+          <label for="kwhPrice">Precio luz (€/kWh)</label>
+          <input type="number" id="kwhPrice" min="0" step="0.01" value="0.18" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="wearPerHour">Desgaste impresora (€/h)</label>
+          <input type="number" id="wearPerHour" min="0" step="0.05" value="0.20" />
+        </div>
+        <div class="field">
+          <label for="laborRate">Tu hora trabajo (€/h)</label>
+          <input type="number" id="laborRate" min="0" step="1" value="10" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <p class="card-title">Historial guardado</p>
+      <div id="historyList" class="empty">Aún no has guardado ninguna pieza.</div>
+    </section>
+  </div>
+
+  <script>
+    const PROFILES = {
+      PLA:  { spoolPrice: 18, wastePct: 10, watts: 140, wearPerHour: 0.20 },
+      PETG: { spoolPrice: 22, wastePct: 12, watts: 170, wearPerHour: 0.25 },
+      TPU:  { spoolPrice: 28, wastePct: 15, watts: 160, wearPerHour: 0.30 }
+    };
+
+    const ids = [
+      'partName', 'grams', 'hours', 'laborMins', 'margin', 'includeVat',
+      'spoolPrice', 'wastePct', 'watts', 'kwhPrice', 'wearPerHour', 'laborRate'
+    ];
+    const profileFields = ['spoolPrice', 'wastePct', 'watts', 'wearPerHour'];
+    const settingsIds = ['spoolPrice', 'wastePct', 'watts', 'kwhPrice', 'wearPerHour', 'laborRate', 'margin', 'includeVat'];
+    const els = {};
+    ids.forEach(id => els[id] = document.getElementById(id));
+
+    let activeProfile = 'PLA';
+    const profileBtns = document.querySelectorAll('.profile-btn');
+    const activeBadge = document.getElementById('activeBadge');
+
+    const fmt = (n) => n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+
+    function updateProfileUI(name) {
+      activeProfile = name;
+      activeBadge.textContent = name;
+      profileBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.profile === name);
+      });
+    }
+
+    function applyProfile(name) {
+      const p = PROFILES[name];
+      if (!p) return;
+      Object.keys(p).forEach(k => els[k].value = p[k]);
+      updateProfileUI(name);
+      calculate();
+    }
+
+    function loadSettings() {
+      const saved = JSON.parse(localStorage.getItem('3dcalc_settings') || '{}');
+      settingsIds.forEach(id => {
+        if (saved[id] !== undefined) {
+          if (els[id].type === 'checkbox') els[id].checked = saved[id];
+          else els[id].value = saved[id];
+        }
+      });
+      updateProfileUI(saved.activeProfile || 'PLA');
+    }
+
+    function saveSettings() {
+      const data = { activeProfile };
+      settingsIds.forEach(id => {
+        data[id] = els[id].type === 'checkbox' ? els[id].checked : els[id].value;
+      });
+      localStorage.setItem('3dcalc_settings', JSON.stringify(data));
+    }
+
+    function calculate() {
+      const grams = parseFloat(els.grams.value) || 0;
+      const hours = parseFloat(els.hours.value) || 0;
+      const laborMins = parseFloat(els.laborMins.value) || 0;
+      const margin = parseFloat(els.margin.value) || 0;
+      const includeVat = els.includeVat.checked;
+
+      const spoolPrice = parseFloat(els.spoolPrice.value) || 0;
+      const wastePct = parseFloat(els.wastePct.value) || 0;
+      const watts = parseFloat(els.watts.value) || 0;
+      const kwhPrice = parseFloat(els.kwhPrice.value) || 0;
+      const wearPerHour = parseFloat(els.wearPerHour.value) || 0;
+      const laborRate = parseFloat(els.laborRate.value) || 0;
+
+      const materialCost = (grams * (1 + wastePct / 100) / 1000) * spoolPrice;
+      const energyCost = (watts / 1000) * hours * kwhPrice;
+      const wearCost = hours * wearPerHour;
+      const laborCost = (laborMins / 60) * laborRate;
+
+      const baseCost = materialCost + energyCost + wearCost + laborCost;
+      const profit = baseCost * (margin / 100);
+      const netPrice = baseCost + profit;
+      const finalPrice = includeVat ? netPrice * 1.21 : netPrice;
+
+      document.getElementById('materialCost').textContent = fmt(materialCost);
+      document.getElementById('machineCost').textContent = fmt(energyCost + wearCost);
+      document.getElementById('baseCost').textContent = fmt(baseCost);
+      document.getElementById('profitLabel').textContent = 'Beneficio: ' + fmt(profit);
+      document.getElementById('priceLabel').textContent = includeVat
+        ? 'Precio final (IVA 21% inc.)'
+        : 'Precio de venta (sin IVA)';
+      document.getElementById('finalPrice').textContent = fmt(finalPrice);
+
+      saveSettings();
+      return { baseCost, materialCost, energyCost, wearCost, laborCost, profit, finalPrice, grams, hours };
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const items = JSON.parse(localStorage.getItem('3dcalc_history') || '[]');
+      if (!items.length) {
+        list.className = 'empty';
+        list.innerHTML = 'Aún no has guardado ninguna pieza.';
+        return;
+      }
+      list.className = '';
+      list.innerHTML = items.map((item, idx) => `
+        <div class="history-item">
+          <div class="history-info">
+            <strong>${item.name}</strong>
+            <small>${item.material || 'PLA'} · ${item.grams}g · ${item.hours}h · Coste: ${fmt(item.baseCost)}</small>
+          </div>
+          <div class="history-price">
+            <span>${fmt(item.finalPrice)}</span>
+            <button class="delete-btn" onclick="deleteItem(${idx})">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.deleteItem = (idx) => {
+      const items = JSON.parse(localStorage.getItem('3dcalc_history') || '[]');
+      items.splice(idx, 1);
+      localStorage.setItem('3dcalc_history', JSON.stringify(items));
+      renderHistory();
+    };
+
+    profileBtns.forEach(btn => {
+      btn.addEventListener('click', () => applyProfile(btn.dataset.profile));
+    });
+
+    profileFields.forEach(id => {
+      els[id].addEventListener('input', () => {
+        if (activeProfile !== 'CUSTOM') updateProfileUI('CUSTOM');
+      });
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', () => {
+      const res = calculate();
+      const name = els.partName.value.trim() || 'Pieza sin nombre';
+      const items = JSON.parse(localStorage.getItem('3dcalc_history') || '[]');
+      items.unshift({
+        name,
+        material: activeProfile,
+        grams: res.grams,
+        hours: res.hours,
+        baseCost: res.baseCost,
+        finalPrice: res.finalPrice
+      });
+      localStorage.setItem('3dcalc_history', JSON.stringify(items.slice(0, 30)));
+      els.partName.value = '';
+      renderHistory();
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      const res = calculate();
+      const name = els.partName.value.trim() || 'Pieza 3D';
+      const text = `${name} (${activeProfile})\nFilamento: ${res.grams}g | Tiempo: ${res.hours}h\nCoste base: ${fmt(res.baseCost)}\nPrecio final: ${fmt(res.finalPrice)}`;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => btn.textContent = 'Copiar resumen', 1500);
+      });
+    });
+
+    ids.forEach(id => els[id].addEventListener('input', calculate));
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    loadSettings();
+    calculate();
+    renderHistory();
+  </script>
+</body>
+</html>
